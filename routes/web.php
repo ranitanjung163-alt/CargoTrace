@@ -7,6 +7,7 @@ use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExceptionController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ShipmentController;
@@ -76,6 +77,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/currency', [CurrencyController::class, 'index'])->name('currency.index');
     Route::get('/currency/rates', [CurrencyController::class, 'rates'])->name('currency.rates');
     Route::post('/currency/convert', [CurrencyController::class, 'convert'])->name('currency.convert');
+
+    // Real-Time Global News
+    Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+    Route::get('/news/feed', [NewsController::class, 'feed'])->name('news.feed');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

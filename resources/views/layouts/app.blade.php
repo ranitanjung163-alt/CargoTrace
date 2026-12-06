@@ -237,6 +237,15 @@
                         Currency Exchange
                     </a>
 
+                    <!-- World News -->
+                    <a href="{{ route('news.index') }}"
+                       class="flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 {{ request()->routeIs('news.*') ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-glow-primary font-bold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-brand-primary hover:translate-x-1' }}">
+                        <svg class="w-5 h-5 mr-3 {{ request()->routeIs('news.*') ? 'text-white' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                        </svg>
+                        World News
+                    </a>
+
                     <!-- Admin Only: Users Management & Audit Logs -->
                     @if(auth()->user()->isAdmin())
                     <div class="pt-5 pb-1 px-4">
