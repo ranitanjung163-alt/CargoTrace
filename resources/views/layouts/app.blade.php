@@ -246,6 +246,15 @@
                         World News
                     </a>
 
+                    <!-- World Clock -->
+                    <a href="{{ route('world_clock.index') }}"
+                       class="flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 {{ request()->routeIs('world_clock.*') ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-glow-primary font-bold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-brand-primary hover:translate-x-1' }}">
+                        <svg class="w-5 h-5 mr-3 {{ request()->routeIs('world_clock.*') ? 'text-white' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        World Clock
+                    </a>
+
                     <!-- Admin Only: Users Management & Audit Logs -->
                     @if(auth()->user()->isAdmin())
                     <div class="pt-5 pb-1 px-4">

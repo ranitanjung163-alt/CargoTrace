@@ -13,6 +13,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorldClockController;
 use Illuminate\Support\Facades\Route;
 
 // Public Landing Page (Accessible by both guests and authenticated users)
@@ -81,6 +82,11 @@ Route::middleware('auth')->group(function () {
     // Real-Time Global News
     Route::get('/news', [NewsController::class, 'index'])->name('news.index');
     Route::get('/news/feed', [NewsController::class, 'feed'])->name('news.feed');
+
+    // Worldwide Clock & Global Timezones
+    Route::get('/world-clock', [WorldClockController::class, 'index'])->name('world_clock.index');
+    Route::get('/world-clock/zones', [WorldClockController::class, 'zones'])->name('world_clock.zones');
+    Route::post('/world-clock/convert', [WorldClockController::class, 'convert'])->name('world_clock.convert');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
