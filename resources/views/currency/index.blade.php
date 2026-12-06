@@ -34,7 +34,7 @@
         <div class="flex items-center gap-3 self-start sm:self-auto">
             <div class="text-right hidden sm:block">
                 <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Rate Source & Updated</span>
-                <span class="block text-xs font-semibold text-brand-navy" translate="no">
+                <span class="block text-xs font-semibold text-brand-navy notranslate" translate="no">
                     <span id="fxSourceLabel">{{ $source }}</span> • <span id="fxUpdatedLabel" data-utc="{{ $updatedAt }}">{{ $updatedAt }}</span>
                 </span>
             </div>
@@ -72,7 +72,7 @@
                 <div class="lg:col-span-3">
                     <label for="amountInput" class="block text-xs font-bold text-brand-navy mb-1.5">Amount</label>
                     <input type="number" id="amountInput" name="amount" value="{{ $amount }}" min="0" step="any"
-                           class="w-full px-4 py-3 bg-brand-bg border border-brand-border rounded-xl text-sm font-mono font-extrabold text-brand-navy focus:outline-none focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                           class="w-full px-4 py-3 bg-brand-bg border border-brand-border rounded-xl text-sm font-mono font-extrabold text-brand-navy focus:outline-none focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10 transition-all notranslate"
                            placeholder="0.00" translate="no">
                 </div>
 
@@ -80,7 +80,7 @@
                 <div class="lg:col-span-4">
                     <label for="fromSelect" class="block text-xs font-bold text-brand-navy mb-1.5">From Currency</label>
                     <select id="fromSelect" name="from" translate="no"
-                            class="w-full px-4 py-3 bg-brand-bg border border-brand-border rounded-xl text-xs sm:text-sm font-bold text-brand-navy focus:outline-none focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10 transition-all">
+                            class="w-full px-4 py-3 bg-brand-bg border border-brand-border rounded-xl text-xs sm:text-sm font-bold text-brand-navy focus:outline-none focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10 transition-all notranslate">
                         @foreach($featuredCurrencies as $code => $meta)
                             <option value="{{ $code }}" {{ $from === $code ? 'selected' : '' }}>
                                 {{ $meta['flag'] }} {{ $code }} – {{ $meta['name'] }}
@@ -111,7 +111,7 @@
                 <div class="lg:col-span-4">
                     <label for="toSelect" class="block text-xs font-bold text-brand-navy mb-1.5">To Currency</label>
                     <select id="toSelect" name="to" translate="no"
-                            class="w-full px-4 py-3 bg-brand-bg border border-brand-border rounded-xl text-xs sm:text-sm font-bold text-brand-navy focus:outline-none focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10 transition-all">
+                            class="w-full px-4 py-3 bg-brand-bg border border-brand-border rounded-xl text-xs sm:text-sm font-bold text-brand-navy focus:outline-none focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10 transition-all notranslate">
                         @foreach($featuredCurrencies as $code => $meta)
                             <option value="{{ $code }}" {{ $to === $code ? 'selected' : '' }}>
                                 {{ $meta['flag'] }} {{ $code }} – {{ $meta['name'] }}
@@ -131,7 +131,7 @@
 
             <!-- Live Conversion Output Banner -->
             <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/40 border border-blue-200/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="space-y-1.5" translate="no">
+                <div class="space-y-1.5 notranslate" translate="no">
                     <p id="conversionSubtitle" class="text-xs sm:text-sm font-bold text-brand-secondary font-mono">
                         {{ number_format($amount, 2) }} {{ $from }} =
                     </p>
@@ -149,7 +149,7 @@
                     </div>
                 </div>
 
-                <div class="md:text-right space-y-1 border-t md:border-t-0 pt-3 md:pt-0 border-blue-200/60" translate="no">
+                <div class="md:text-right space-y-1 border-t md:border-t-0 pt-3 md:pt-0 border-blue-200/60 notranslate" translate="no">
                     <p class="text-xs font-bold text-brand-navy font-mono" id="unitRateLine">
                         @if($conversion['rate'] !== null)
                             1 {{ $from }} = {{ number_format($conversion['rate'], 6) }} {{ $to }}
@@ -283,13 +283,13 @@
 <script>
     (function() {
         var state = {
-            amount: {{ json_encode((float) $amount) }},
-            from: {{ json_encode($from) }},
-            to: {{ json_encode($to) }},
-            status: {{ json_encode($status) }},
-            source: {{ json_encode($source) }},
-            updatedAt: {{ json_encode($updatedAt) }},
-            notice: {{ json_encode($conversion['notice'] ?? '') }},
+            amount: @json((float) $amount),
+            from: @json($from),
+            to: @json($to),
+            status: @json($status),
+            source: @json($source),
+            updatedAt: @json($updatedAt),
+            notice: @json($conversion['notice'] ?? ''),
             rates: @json($rates),
             featured: @json($featuredCurrencies),
             names: @json($currencyNames)
@@ -302,6 +302,15 @@
         var refreshBtn = document.getElementById('refreshRatesBtn');
         var refreshIcon = document.getElementById('refreshIcon');
         var searchInput = document.getElementById('currencySearch');
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
 
         function formatNumber(val, decimals) {
             if (val === null || val === undefined || isNaN(val)) return 'N/A';
@@ -382,8 +391,9 @@
             }
             state.amount = amount;
 
-            var rate = state.from === state.to ? 1.0 : state.rates[state.to];
-            var hasRate = typeof rate === 'number' && !isNaN(rate) && rate > 0;
+            var rawRate = state.from === state.to ? 1.0 : state.rates[state.to];
+            var rate = Number(rawRate);
+            var hasRate = rawRate !== null && rawRate !== undefined && !isNaN(rate) && rate > 0;
             var converted = hasRate ? amount * rate : null;
             var inverse = hasRate ? (1.0 / rate) : null;
 
@@ -405,8 +415,9 @@
             // Update featured cards
             document.querySelectorAll('.featured-card').forEach(function(card) {
                 var code = card.getAttribute('data-target-currency');
-                var r = code === state.from ? 1.0 : state.rates[code];
-                var hasCardRate = typeof r === 'number' && !isNaN(r);
+                var rawCardRate = code === state.from ? 1.0 : state.rates[code];
+                var r = Number(rawCardRate);
+                var hasCardRate = rawCardRate !== null && rawCardRate !== undefined && !isNaN(r);
 
                 card.querySelector('.card-converted-val').textContent = hasCardRate ? formatNumber(amount * r, 2) : 'N/A';
                 card.querySelector('.card-unit-rate').textContent = hasCardRate ? '1=' + formatNumber(r, r >= 100 ? 2 : 4) : '-';
@@ -445,19 +456,22 @@
                 }
 
                 var isTarget = code === state.to;
+                var safeCode = escapeHtml(code);
+                var safeName = escapeHtml(name);
+                var safeFlag = escapeHtml(flag);
                 html += '<tr class="hover:bg-slate-50/70 transition-colors rate-row ' + (isTarget ? 'bg-blue-50/50' : '') + '">' +
-                    '<td class="py-3 px-6 font-mono font-extrabold text-brand-navy whitespace-nowrap" translate="no">' +
-                        (flag ? '<span class="mr-1.5">' + flag + '</span>' : '') + code +
+                    '<td class="py-3 px-6 font-mono font-extrabold text-brand-navy whitespace-nowrap notranslate" translate="no">' +
+                        (safeFlag ? '<span class="mr-1.5">' + safeFlag + '</span>' : '') + safeCode +
                     '</td>' +
-                    '<td class="py-3 px-6 text-slate-600">' + name + '</td>' +
-                    '<td class="py-3 px-6 text-right font-mono font-bold text-slate-700" translate="no">' +
+                    '<td class="py-3 px-6 text-slate-600">' + safeName + '</td>' +
+                    '<td class="py-3 px-6 text-right font-mono font-bold text-slate-700 notranslate" translate="no">' +
                         formatNumber(rateVal, rateVal >= 100 ? 2 : 6) +
                     '</td>' +
-                    '<td class="py-3 px-6 text-right font-mono font-extrabold text-brand-primary" translate="no">' +
-                        formatNumber(amount * rateVal, 2) + ' ' + code +
+                    '<td class="py-3 px-6 text-right font-mono font-extrabold text-brand-primary notranslate" translate="no">' +
+                        formatNumber(amount * rateVal, 2) + ' ' + safeCode +
                     '</td>' +
                     '<td class="py-3 px-6 text-right">' +
-                        '<button type="button" data-select-target="' + code + '" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-bg hover:bg-blue-100 text-brand-primary transition-colors">' +
+                        '<button type="button" data-select-target="' + safeCode + '" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-bg hover:bg-blue-100 text-brand-primary transition-colors">' +
                             'Convert &rarr;' +
                         '</button>' +
                     '</td>' +
@@ -475,7 +489,7 @@
             refreshBtn.disabled = true;
             refreshIcon.classList.add('animate-spin');
 
-            var url = '{{ route("currency.rates") }}?base=' + encodeURIComponent(base) + (forceRefresh ? '&refresh=1' : '');
+            var url = '{{ route("currency.rates", [], false) }}?base=' + encodeURIComponent(base) + (forceRefresh ? '&refresh=1' : '');
 
             fetch(url, {
                 headers: {
@@ -507,6 +521,7 @@
 
         // Event Listeners
         amountInput.addEventListener('input', renderAll);
+        amountInput.addEventListener('change', renderAll);
 
         fromSelect.addEventListener('change', function() {
             state.from = fromSelect.value;

@@ -70,7 +70,16 @@ class CurrencyExchangeTest extends TestCase
             ->assertOk()
             ->assertSee('Real-Time Currency Exchange')
             ->assertSee('LIVE REAL-TIME')
-            ->assertSee('16,250,500.00');
+            ->assertSee('16,250,500.00')
+            ->assertSee('from: "USD"', false)
+            ->assertSee('to: "IDR"', false)
+            ->assertDontSee('from: &quot;USD&quot;', false);
+
+        $this->actingAs($this->customer)
+            ->get('/currency?amount=1&from=USD&to=JPY')
+            ->assertOk()
+            ->assertSee('from: "USD"', false)
+            ->assertSee('to: "JPY"', false);
 
         $this->actingAs($this->admin)
             ->get('/currency')
