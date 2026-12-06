@@ -51,12 +51,15 @@ class NewsService
         $articles = $this->fetchAndParseFeeds($feeds, $category);
 
         if (! empty($articles)) {
+            $articles = array_slice($articles, 0, 30);
+            $articles = $this->enrichMissingImages($articles);
+
             $payload = [
                 'status' => 'available',
                 'category' => $category,
                 'category_label' => $cleanSearch !== '' ? "Search: {$cleanSearch}" : $categories[$category],
                 'query' => $cleanSearch,
-                'articles' => array_slice($articles, 0, 30),
+                'articles' => $articles,
                 'total' => count($articles),
                 'sources' => array_values(array_unique(array_column($feeds, 'source'))),
                 'updated_at' => now()->toIso8601String(),
@@ -118,25 +121,29 @@ class NewsService
         return match ($category) {
             'business' => [
                 ['url' => 'https://feeds.bbci.co.uk/news/business/rss.xml', 'source' => 'BBC Business'],
-                ['url' => 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en', 'source' => 'Google Business'],
+                ['url' => 'https://rss.nytimes.com/services/xml/rss/nyt/Business.xml', 'source' => 'The New York Times'],
+                ['url' => 'https://www.cnbc.com/id/100727362/device/rss/rss.html', 'source' => 'CNBC World'],
             ],
             'logistics' => [
-                ['url' => 'https://news.google.com/rss/search?q=global+shipping+OR+maritime+logistics+OR+supply+chain+OR+freight&hl=en-US&gl=US&ceid=US:en', 'source' => 'Global Maritime & Trade'],
+                ['url' => 'https://gcaptain.com/feed/', 'source' => 'gCaptain Maritime'],
+                ['url' => 'https://theloadstar.com/feed/', 'source' => 'The Loadstar'],
                 ['url' => 'https://feeds.bbci.co.uk/news/business/rss.xml', 'source' => 'BBC Business'],
             ],
             'asia_id' => [
-                ['url' => 'https://news.google.com/rss?hl=id&gl=ID&ceid=ID:id', 'source' => 'Indonesia News'],
+                ['url' => 'https://www.cnnindonesia.com/internasional/rss', 'source' => 'CNN Indonesia'],
+                ['url' => 'https://www.cnnindonesia.com/nasional/rss', 'source' => 'CNN Indonesia'],
+                ['url' => 'https://feeds.bbci.co.uk/indonesia/rss.xml', 'source' => 'BBC Indonesia'],
                 ['url' => 'https://feeds.bbci.co.uk/news/world/asia/rss.xml', 'source' => 'BBC Asia'],
             ],
             'technology' => [
                 ['url' => 'https://feeds.bbci.co.uk/news/technology/rss.xml', 'source' => 'BBC Technology'],
-                ['url' => 'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-US&gl=US&ceid=US:en', 'source' => 'Google Tech'],
+                ['url' => 'https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml', 'source' => 'The New York Times'],
             ],
             default => [
                 ['url' => 'https://feeds.bbci.co.uk/news/world/rss.xml', 'source' => 'BBC World'],
-                ['url' => 'https://www.aljazeera.com/xml/rss/all.xml', 'source' => 'Al Jazeera'],
+                ['url' => 'https://www.theguardian.com/world/rss', 'source' => 'The Guardian'],
                 ['url' => 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml', 'source' => 'The New York Times'],
-                ['url' => 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en', 'source' => 'Google World News'],
+                ['url' => 'https://www.aljazeera.com/xml/rss/all.xml', 'source' => 'Al Jazeera'],
             ],
         };
     }
@@ -286,40 +293,184 @@ class NewsService
     }
 
     /**
-     * Extract image URL from media:thumbnail, media:content, or enclosure elements.
+     * Extract highest-resolution image URL from media:content, media:thumbnail, enclosure, or HTML description.
      */
     protected function extractImageUrl(\SimpleXMLElement $item): ?string
     {
         $media = $item->children('media', true);
 
-        if (isset($media->thumbnail)) {
-            $attrs = $media->thumbnail->attributes();
-            $url = isset($attrs['url']) ? trim((string) $attrs['url']) : '';
-            if ($this->isValidHttpUrl($url)) {
-                return $url;
+        // 1. Check media:content (prefer widest available rendition, e.g. 700px Guardian image)
+        if (isset($media->content)) {
+            $bestUrl = null;
+            $bestWidth = -1;
+
+            foreach ($media->content as $mc) {
+                $attrs = $mc->attributes();
+                $url = isset($attrs['url']) ? $this->cleanImageUrl((string) $attrs['url']) : '';
+                $medium = isset($attrs['medium']) ? strtolower((string) $attrs['medium']) : '';
+                $type = isset($attrs['type']) ? strtolower((string) $attrs['type']) : '';
+                $width = isset($attrs['width']) ? (int) $attrs['width'] : 0;
+
+                if ($this->isValidHttpUrl($url) && ($medium === '' || $medium === 'image') && ($type === '' || str_starts_with($type, 'image/'))) {
+                    if ($width > $bestWidth || $bestUrl === null) {
+                        $bestWidth = $width;
+                        $bestUrl = $url;
+                    }
+                }
+            }
+
+            if ($bestUrl !== null) {
+                return $bestUrl;
             }
         }
 
-        if (isset($media->content)) {
-            foreach ($media->content as $mc) {
-                $attrs = $mc->attributes();
-                $url = isset($attrs['url']) ? trim((string) $attrs['url']) : '';
+        // 2. Check media:thumbnail
+        if (isset($media->thumbnail)) {
+            foreach ($media->thumbnail as $mt) {
+                $attrs = $mt->attributes();
+                $url = isset($attrs['url']) ? $this->cleanImageUrl((string) $attrs['url']) : '';
                 if ($this->isValidHttpUrl($url)) {
-                    return $url;
+                    return $this->upgradeThumbnailResolution($url);
                 }
             }
         }
 
+        // 3. Check enclosure
         if (isset($item->enclosure)) {
             $attrs = $item->enclosure->attributes();
-            $url = isset($attrs['url']) ? trim((string) $attrs['url']) : '';
+            $url = isset($attrs['url']) ? $this->cleanImageUrl((string) $attrs['url']) : '';
             $type = isset($attrs['type']) ? strtolower((string) $attrs['type']) : '';
             if ($this->isValidHttpUrl($url) && ($type === '' || str_starts_with($type, 'image/'))) {
                 return $url;
             }
         }
 
+        // 4. Fallback: inspect <img> tag inside <description> or <content:encoded>
+        $contentNs = $item->children('content', true);
+        $htmlSources = [(string) $item->description, isset($contentNs->encoded) ? (string) $contentNs->encoded : ''];
+        foreach ($htmlSources as $html) {
+            if ($html !== '' && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $html, $m)) {
+                $url = $this->cleanImageUrl($m[1]);
+                if ($this->isValidHttpUrl($url)) {
+                    return $url;
+                }
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * Concurrently enrich articles missing an RSS thumbnail by inspecting og:image / twitter:image metadata.
+     */
+    protected function enrichMissingImages(array $articles): array
+    {
+        $indicesToFetch = [];
+
+        foreach ($articles as $idx => $article) {
+            if (! empty($article['image'])) {
+                continue;
+            }
+
+            $url = $article['url'] ?? '';
+            $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+            if ($url === '' || str_contains($host, 'news.google.com')) {
+                continue;
+            }
+
+            $ogCacheKey = 'news_og_img_' . md5($url);
+            if (Cache::has($ogCacheKey)) {
+                $cachedImg = Cache::get($ogCacheKey);
+                if (is_string($cachedImg) && $this->isValidHttpUrl($cachedImg)) {
+                    $articles[$idx]['image'] = $cachedImg;
+                }
+                continue;
+            }
+
+            $indicesToFetch[] = $idx;
+            if (count($indicesToFetch) >= 16) {
+                break;
+            }
+        }
+
+        if (empty($indicesToFetch)) {
+            return $articles;
+        }
+
+        try {
+            $responses = Http::pool(function ($pool) use ($indicesToFetch, $articles) {
+                $requests = [];
+                foreach ($indicesToFetch as $idx) {
+                    $requests[$idx] = $pool->as((string) $idx)
+                        ->withHeaders([
+                            'User-Agent' => 'Mozilla/5.0 (compatible; WorldCargo360/1.0)',
+                            'Accept' => 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+                        ])
+                        ->timeout(3)
+                        ->get($articles[$idx]['url']);
+                }
+
+                return $requests;
+            });
+
+            foreach ($indicesToFetch as $idx) {
+                $response = $responses[(string) $idx] ?? null;
+                $ogCacheKey = 'news_og_img_' . md5($articles[$idx]['url']);
+                $extracted = null;
+
+                if ($response && ! ($response instanceof \Throwable) && $response->successful()) {
+                    $html = substr($response->body(), 0, 65536);
+                    $extracted = $this->extractOgImageFromHtml($html);
+                }
+
+                if ($extracted !== null) {
+                    $articles[$idx]['image'] = $extracted;
+                    Cache::put($ogCacheKey, $extracted, now()->addHours(24));
+                } else {
+                    Cache::put($ogCacheKey, '', now()->addHours(2));
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::info('NewsService og:image enrichment skipped: ' . $e->getMessage());
+        }
+
+        return $articles;
+    }
+
+    protected function extractOgImageFromHtml(string $html): ?string
+    {
+        $patterns = [
+            '/<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)["\']/i',
+            '/<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image(?::secure_url)?["\']/i',
+            '/<meta[^>]+name=["\']twitter:image(?::src)?["\'][^>]+content=["\']([^"\']+)["\']/i',
+            '/<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']twitter:image(?::src)?["\']/i',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $html, $matches)) {
+                $candidate = $this->cleanImageUrl($matches[1]);
+                if ($this->isValidHttpUrl($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    protected function cleanImageUrl(string $url): string
+    {
+        return trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    protected function upgradeThumbnailResolution(string $url): string
+    {
+        // BBC iChef serves crisp 800px images via /ace/(standard|ws)/800/
+        if (str_contains($url, 'ichef.bbci.co.uk/ace/')) {
+            return preg_replace('#/ace/(standard|ws)/\d+/#', '/ace/$1/800/', $url);
+        }
+
+        return $url;
     }
 
     protected function isValidHttpUrl(string $url): bool

@@ -96,15 +96,15 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12">
                     <div class="lg:col-span-5 bg-gradient-to-br from-blue-600 via-indigo-600 to-slate-900 relative min-h-[220px] flex items-center justify-center overflow-hidden">
                         @if(!empty($lead['image']))
-                            <img src="{{ $lead['image'] }}" alt="{{ $lead['title'] }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
-                        @else
-                            <div class="p-8 text-center text-white/90">
-                                <svg class="w-14 h-14 mx-auto mb-2 opacity-80" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                </svg>
-                                <span class="text-xs font-bold uppercase tracking-widest opacity-75 notranslate" translate="no">{{ $lead['source'] }}</span>
-                            </div>
+                            <img src="{{ $lead['image'] }}" alt="{{ $lead['title'] }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy"
+                                 onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
                         @endif
+                        <div class="{{ !empty($lead['image']) ? 'hidden' : '' }} p-8 text-center text-white/90">
+                            <svg class="w-14 h-14 mx-auto mb-2 opacity-80" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span class="text-xs font-bold uppercase tracking-widest opacity-75 notranslate" translate="no">{{ $lead['source'] }}</span>
+                        </div>
                         <span class="absolute top-4 left-4 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-sm">
                             Top Headline
                         </span>
@@ -142,13 +142,19 @@
                     <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer"
                        class="group bg-white rounded-2xl border border-brand-border shadow-soft-sm hover:shadow-soft-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden">
                         <div>
-                            @if(!empty($item['image']))
-                                <div class="h-44 bg-slate-100 overflow-hidden">
-                                    <img src="{{ $item['image'] }}" alt="{{ $item['title'] }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                            @php $grad = ['from-blue-600 to-sky-500', 'from-indigo-600 to-purple-500', 'from-emerald-600 to-teal-500', 'from-amber-600 to-orange-500'][$loop->index % 4]; @endphp
+                            <div class="h-44 bg-gradient-to-br {{ $grad }} relative overflow-hidden flex items-center justify-center">
+                                @if(!empty($item['image']))
+                                    <img src="{{ $item['image'] }}" alt="{{ $item['title'] }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy"
+                                         onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                                @endif
+                                <div class="{{ !empty($item['image']) ? 'hidden' : '' }} p-4 text-center text-white/90 flex flex-col items-center justify-center">
+                                    <svg class="w-10 h-10 mb-1.5 opacity-80" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                                    </svg>
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider opacity-85 notranslate" translate="no">{{ $item['source'] }}</span>
                                 </div>
-                            @else
-                                <div class="h-2 bg-gradient-to-r {{ ['from-blue-500 to-sky-400', 'from-indigo-500 to-purple-400', 'from-emerald-500 to-teal-400', 'from-amber-500 to-orange-400'][$loop->index % 4] }}"></div>
-                            @endif
+                            </div>
                             <div class="p-5 space-y-2.5">
                                 <div class="flex items-center justify-between gap-2 text-[10px]">
                                     <span class="px-2 py-0.5 rounded-md font-extrabold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[140px] notranslate" translate="no">
@@ -317,7 +323,7 @@
                 return;
             }
 
-            var accents = ['from-blue-500 to-sky-400', 'from-indigo-500 to-purple-400', 'from-emerald-500 to-teal-400', 'from-amber-500 to-orange-400'];
+            var accents = ['from-blue-600 to-sky-500', 'from-indigo-600 to-purple-500', 'from-emerald-600 to-teal-500', 'from-amber-600 to-orange-500'];
             var lead = state.articles[0];
             var leadUrl = safeUrl(lead.url);
             var leadTitle = escapeHtml(lead.title);
@@ -325,12 +331,13 @@
             var leadDesc = escapeHtml(lead.description);
             var leadTime = escapeHtml(formatRelativeTime(lead.published_at) + ' • ' + formatLocalTimestamp(lead.published_at));
 
-            var leadMedia = lead.image
-                ? '<img src="' + escapeHtml(safeUrl(lead.image)) + '" alt="' + leadTitle + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">'
-                : '<div class="p-8 text-center text-white/90">' +
+            var leadMedia = (lead.image
+                ? '<img src="' + escapeHtml(safeUrl(lead.image)) + '" alt="' + leadTitle + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.style.display=\'none\'; if(this.nextElementSibling) this.nextElementSibling.classList.remove(\'hidden\');">'
+                : '') +
+                '<div class="' + (lead.image ? 'hidden ' : '') + 'p-8 text-center text-white/90">' +
                     '<svg class="w-14 h-14 mx-auto mb-2 opacity-80" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
                     '<span class="text-xs font-bold uppercase tracking-widest opacity-75 notranslate" translate="no">' + leadSource + '</span>' +
-                  '</div>';
+                '</div>';
 
             var html = '<a href="' + escapeHtml(leadUrl) + '" target="_blank" rel="noopener noreferrer" class="group block bg-white rounded-2xl border border-brand-border shadow-soft-sm hover:shadow-soft-lg transition-all duration-300 overflow-hidden mb-6">' +
                 '<div class="grid grid-cols-1 lg:grid-cols-12">' +
@@ -363,9 +370,15 @@
                 var itemDesc = escapeHtml(item.description);
                 var itemTime = escapeHtml(formatRelativeTime(item.published_at));
 
-                var mediaHtml = item.image
-                    ? '<div class="h-44 bg-slate-100 overflow-hidden"><img src="' + escapeHtml(safeUrl(item.image)) + '" alt="' + itemTitle + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy"></div>'
-                    : '<div class="h-2 bg-gradient-to-r ' + accents[idx % accents.length] + '"></div>';
+                var mediaHtml = '<div class="h-44 bg-gradient-to-br ' + accents[idx % accents.length] + ' relative overflow-hidden flex items-center justify-center">' +
+                    (item.image
+                        ? '<img src="' + escapeHtml(safeUrl(item.image)) + '" alt="' + itemTitle + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.style.display=\'none\'; if(this.nextElementSibling) this.nextElementSibling.classList.remove(\'hidden\');">'
+                        : '') +
+                    '<div class="' + (item.image ? 'hidden ' : '') + 'p-4 text-center text-white/90 flex flex-col items-center justify-center">' +
+                        '<svg class="w-10 h-10 mb-1.5 opacity-80" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>' +
+                        '<span class="text-[11px] font-extrabold uppercase tracking-wider opacity-85 notranslate" translate="no">' + itemSource + '</span>' +
+                    '</div>' +
+                '</div>';
 
                 html += '<a href="' + itemUrl + '" target="_blank" rel="noopener noreferrer" class="group bg-white rounded-2xl border border-brand-border shadow-soft-sm hover:shadow-soft-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden">' +
                     '<div>' +

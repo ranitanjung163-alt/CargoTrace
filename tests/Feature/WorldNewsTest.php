@@ -78,6 +78,7 @@ XML;
                 200
             ),
             'rss.nytimes.com/*' => Http::response([], 500),
+            'www.theguardian.com/*' => Http::response([], 500),
             'news.google.com/*' => Http::response([], 500),
         ]);
 
@@ -100,12 +101,17 @@ XML;
     public function test_live_news_feed_endpoint_supports_categories_search_and_chronological_sort(): void
     {
         Http::fake([
-            'news.google.com/rss/search*' => Http::response(
-                $this->fakeRssXml('Container Freight Surge in Asia - Reuters', 'https://example.com/freight-1', 'Sun, 06 Dec 2026 15:00:00 GMT', 'Trade routes booming.', 'Reuters'),
+            'gcaptain.com/*' => Http::response(
+                $this->fakeRssXml('Container Freight Surge in Asia', 'https://gcaptain.com/freight-1', 'Sun, 06 Dec 2026 15:00:00 GMT', 'Trade routes booming.'),
                 200
             ),
+            'theloadstar.com/*' => Http::response([], 500),
             'feeds.bbci.co.uk/*' => Http::response(
                 $this->fakeRssXml('Older Maritime Report', 'https://example.com/bbc-old', 'Sun, 06 Dec 2026 09:00:00 GMT'),
+                200
+            ),
+            'news.google.com/rss/search*' => Http::response(
+                $this->fakeRssXml('Suez Canal Transit Report - Reuters', 'https://news.google.com/rss/articles/suez-1', 'Sun, 06 Dec 2026 15:00:00 GMT', 'Suez shipping update.', 'Reuters'),
                 200
             ),
         ]);
@@ -117,7 +123,7 @@ XML;
             ->assertJsonPath('status', 'available')
             ->assertJsonPath('category', 'logistics')
             ->assertJsonPath('articles.0.title', 'Container Freight Surge in Asia')
-            ->assertJsonPath('articles.0.source', 'Reuters')
+            ->assertJsonPath('articles.0.source', 'gCaptain Maritime')
             ->assertJsonPath('articles.1.title', 'Older Maritime Report');
 
         $searchResponse = $this->actingAs($this->customer)
@@ -126,6 +132,55 @@ XML;
         $searchResponse->assertOk()
             ->assertJsonPath('status', 'available')
             ->assertJsonPath('query', 'Suez Canal');
+    }
+
+    public function test_news_service_extracts_largest_media_content_and_enriches_og_image(): void
+    {
+        $guardianStyleRss = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <item>
+      <title>Guardian Story With Multi Size Images</title>
+      <link>https://www.theguardian.com/world/story-1</link>
+      <description>Summary text</description>
+      <pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+      <media:content width="140" url="https://i.guim.co.uk/small.jpg" />
+      <media:content width="700" url="https://i.guim.co.uk/large.jpg?w=700&amp;q=85" />
+    </item>
+  </channel>
+</rss>
+XML;
+
+        $aljazeeraNoImgRss = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Al Jazeera Story Needs OG Image</title>
+      <link>https://www.aljazeera.com/news/story-2</link>
+      <description>Summary text</description>
+      <pubDate>Sun, 06 Dec 2026 13:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
+XML;
+
+        Http::fake([
+            'feeds.bbci.co.uk/*' => Http::response([], 500),
+            'rss.nytimes.com/*' => Http::response([], 500),
+            'www.theguardian.com/world/rss' => Http::response($guardianStyleRss, 200),
+            'www.aljazeera.com/xml/rss/all.xml' => Http::response($aljazeeraNoImgRss, 200),
+            'www.aljazeera.com/news/story-2' => Http::response('<html><head><meta property="og:image" content="https://www.aljazeera.com/wp-content/uploads/hero.jpg?w=1200&amp;q=80"></head></html>', 200),
+        ]);
+
+        $service = app(NewsService::class);
+        $result = $service->getNews('world', null, true);
+
+        $this->assertSame('available', $result['status']);
+        $this->assertCount(2, $result['articles']);
+        $this->assertSame('https://www.aljazeera.com/wp-content/uploads/hero.jpg?w=1200&q=80', $result['articles'][0]['image']);
+        $this->assertSame('https://i.guim.co.uk/large.jpg?w=700&q=85', $result['articles'][1]['image']);
     }
 
     public function test_news_service_falls_back_to_stale_cache_and_unavailable_state(): void
