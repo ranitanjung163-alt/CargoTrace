@@ -228,6 +228,15 @@
                         Reports
                     </a>
 
+                    <!-- Currency Exchange -->
+                    <a href="{{ route('currency.index') }}"
+                       class="flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 {{ request()->routeIs('currency.*') ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-glow-primary font-bold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-brand-primary hover:translate-x-1' }}">
+                        <svg class="w-5 h-5 mr-3 {{ request()->routeIs('currency.*') ? 'text-white' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Currency Exchange
+                    </a>
+
                     <!-- Admin Only: Users Management & Audit Logs -->
                     @if(auth()->user()->isAdmin())
                     <div class="pt-5 pb-1 px-4">
