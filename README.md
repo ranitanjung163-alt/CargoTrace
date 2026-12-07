@@ -4,13 +4,15 @@
 [![Laravel Version](https://img.shields.io/badge/Laravel-12.x-red.svg)](https://laravel.com)
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B%20Target%20%7C%208.2.12%20Tested-blue.svg)](https://php.net)
 [![Database](https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB-orange.svg)](https://mariadb.org)
-[![Testing](https://img.shields.io/badge/Tests-60%20Passed%20(100%25)-brightgreen.svg)](tests/Feature)
+[![Testing](https://img.shields.io/badge/Tests-78%20Passed%20(100%25)-brightgreen.svg)](tests/Feature)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black.svg)](https://cargo-trace-coral.vercel.app)
 [![License](https://img.shields.io/badge/License-Academic%20Evaluation-blue.svg)](LICENSE)
 
-> **Individual Final Project (UAS) – Web Programming 2**  
-> **Course Lecturer:** Pak Ikhwan  
+> **Individual Final Project (UAS) – Web Programming (Pemrograman Web)**  
+> **Course Lecturer:** Muhammad Ikhwani, S.Pd.I., M.Sc.  
 > **Platform Name:** WorldCargo 360 (WORLDCARGO 360)  
 > **Official Tagline:** Track Beyond Borders.  
+> **Live Deployment:** https://cargo-trace-coral.vercel.app  
 > **Scenario Configuration (Slide 23 - Individual Worldwide Scope):** Unified Worldwide Corridors (Southeast Asia ↔ Europe, Asia ↔ North America, Southeast Asia ↔ Australia, South America ↔ Africa, and Domestic/Intermodal corridors), Configurable Delay Thresholds (12h/18h/24h), Full Exception Disruption Suite (`WEATHER_DELAY`, `CUSTOMS_HOLD`, `PORT_CONGESTION`, etc.), Multi-KPI Operational Metrics (`on_time_delivery_rate`, delay rate, exception rate).
 
 ---
@@ -59,19 +61,32 @@ International logistics faces critical visibility challenges:
    - Full incident workflow: `OPEN` &rarr; `INVESTIGATING` &rarr; `RESOLVED`.
    - Automatic delay triggering and resolution audit trail.
 
-6. **Worldwide Interactive Map & External APIs:**
-   - **Leaflet.js + OpenStreetMap:** True global coverage (-90 to +90 latitude, -180 to +180 longitude) across Asia, Europe, Americas, Africa, and Oceania.
+6. **Worldwide Interactive Map (No World Wrap) & External APIs:**
+   - **Leaflet.js + OpenStreetMap:** Single full-world projection (`noWrap: true`, `maxBounds`, `worldCopyJump: false`) covering Asia, Europe, Americas, Africa, and Oceania without horizontal continent duplication.
    - **Geocoding API:** OpenStreetMap Nominatim integration with User-Agent compliance, 30-day caching, and local fallback database.
    - **Weather Intelligence API:** Open-Meteo live numerical weather model integration for transit waypoints.
 
-7. **In-App Notifications & Audit Trail:**
+7. **In-App Notifications & Local-Timezone Audit Trail:**
    - Customer notification center for order milestones and exception alerts.
-   - Immutable audit logging for security compliance and administrator governance.
+   - Immutable audit logging for security compliance and administrator governance, with automatic UTC-to-client local timezone conversion (`Intl.DateTimeFormat`) and standardized `DD MMM YYYY, HH:mm:ss` display.
 
 8. **Hardened RESTful API:**
    - Laravel Sanctum token-based authentication.
    - Server-side data isolation: Customers can never access another customer's shipment data.
    - Includes Postman Collection v2.1.
+
+9. **Multilingual Switcher (130+ Countries & Languages):**
+   - Responsive language selector accessible on both desktop and mobile viewports (landing page and authenticated portal), keeping codes, numbers, and timestamps protected with `translate="no"`.
+
+10. **Real-Time Currency Exchange & Converter (`/currency`):**
+    - Live foreign exchange rates and instant amount conversion across 160+ world currencies via ExchangeRate-API with automatic secondary fallback to Frankfurter (ECB), on-demand live refresh, searchable global rates table, and 7-day stale cache resilience.
+
+11. **Real-Time Worldwide News (`/news`):**
+    - Live international news aggregation across 5 categories (`Top World News`, `Business & Global Trade`, `Maritime & Supply Chain`, `Indonesia & Asia`, `Technology & Innovation`) and real-time keyword search.
+    - Concurrent RSS parsing with high-resolution image extraction (`media:content`, `media:thumbnail`, and parallel `og:image` enrichment) from BBC, The Guardian, The New York Times, Al Jazeera, CNN Indonesia, CNBC, gCaptain, and The Loadstar.
+
+12. **World Clock & Global Timezones (`/world-clock`):**
+    - Live ticking digital clocks covering 247 countries/territories and 418 IANA timezones worldwide with day/night indicators, continent filters, instant search, and a DST-aware Global Timezone Converter.
 
 ---
 
@@ -79,9 +94,9 @@ International logistics faces critical visibility challenges:
 
 | Role | Permissions & Scope | Restricted Actions |
 |---|---|---|
-| **Administrator** | Full system governance, User CRUD, Role assignment, Carrier & Location management, All Shipments, Audit Logs, Global Reports. | None. |
-| **Logistics Operator** | Order dispatch, Tracking waypoint logging, Status transitions, Exception logging & resolution, Operational Dashboard. | Cannot modify user accounts or system security settings. |
-| **Customer** | View own shipments only, Track own waypoints & route map, View weather & ETA, View own in-app notifications. | **Strictly blocked** from other customers' data, modifying tracking/statuses, or viewing administrative controls. |
+| **Administrator** | Full system governance, User CRUD, Role assignment, Carrier & Location management, All Shipments, Audit Logs, Global Reports, Currency Exchange, World News, World Clock. | None. |
+| **Logistics Operator** | Order dispatch, Tracking waypoint logging, Status transitions, Exception logging & resolution, Operational Dashboard, Carrier/Location read-only, Currency Exchange, World News, World Clock. | Cannot modify user accounts, master carriers/locations, or system security settings. |
+| **Customer** | View own shipments only, Track own waypoints & route map, View weather & ETA, View own exceptions & reports, Export own CSV, Currency Exchange, World News, World Clock. | **Strictly blocked** from other customers' data, modifying tracking/statuses, resolving exceptions, or viewing administrative controls. |
 
 ---
 
@@ -94,7 +109,7 @@ International logistics faces critical visibility challenges:
 - **HTTP Client:** Guzzle 7 via Laravel HTTP Client
 - **Frontend:** Blade Templates, Tailwind CSS (Custom Light Theme), Vanilla JavaScript (Fetch API)
 - **Mapping & Charts:** Leaflet.js v1.9.4 + OpenStreetMap tiles, Chart.js v4.4.1
-- **Testing:** PHPUnit 11.5 with In-Memory SQLite test database (60 passed, 295 assertions, 0 failures, 0 skipped)
+- **Testing:** PHPUnit 11.5 with In-Memory SQLite test database (78 passed, 460 assertions, 0 failures, 0 skipped)
 
 ---
 
@@ -190,10 +205,9 @@ The test suite covers all 18 mandatory evaluation criteria required by the cours
 php artisan test
 ```
 
-### Test Evidence (60/60 Passing, 295 Assertions, 0 Failures, 0 Skipped)
+### Test Evidence (78/78 Passing, 460 Assertions, 0 Failures, 0 Skipped)
 ```text
 PASS  Tests\Unit\ExampleTest (1 test)
-PASS  Tests\Feature\ExampleTest (1 test)
 PASS  Tests\Feature\CargoTraceCompleteTestSuiteTest (30 tests)
   - Auth, Role-Based Access Control, Customer Data Isolation
   - Shipment CRUD, Validations, Coordinates, and Filter Matrix
@@ -201,14 +215,25 @@ PASS  Tests\Feature\CargoTraceCompleteTestSuiteTest (30 tests)
   - Exception Workflow (OPEN -> INVESTIGATING -> RESOLVED)
   - Weather API Resilience, Payloads, Stale Caching & Fallback
   - REST API Sanctum Authorization & Data Protection
+PASS  Tests\Feature\CurrencyExchangeTest (7 tests)
+  - Auth Protection, Live Rates & Conversion Endpoints
+  - ExchangeRate-API Primary + Frankfurter ECB Secondary Fallback
+  - Stale Cache Offline Resilience & Input Validation
 PASS  Tests\Feature\DatabaseSeederRobustnessAndChronologyTest (28 tests)
   - Seeder Idempotency, Concurrency Mutex Lock & Fail-Closed Guards
   - Chronological Tracking Milestones (Created -> Booked -> Picked Up -> In Transit -> Delivered)
   - Operational Mutation Preservation & Anti-Duplication Controls
+PASS  Tests\Feature\ExampleTest (1 test)
+PASS  Tests\Feature\WorldClockTest (5 tests)
+  - 200+ Countries & 350+ IANA Timezones Coverage
+  - Region & Search Filtering, DST-Aware Conversion & Validation
+PASS  Tests\Feature\WorldNewsTest (6 tests)
+  - Auth Protection, Chronological Sorting, Categories & Search
+  - Multi-Size Media Content & Parallel og:image Enrichment, Stale Fallback
 
-Tests:    60 passed (295 assertions)
+Tests:    78 passed (460 assertions)
 Status:   0 failed, 0 skipped
-Duration: ~7.77s (Executed on isolated in-memory SQLite database)
+Duration: ~14s (Executed on isolated in-memory SQLite database)
 ```
 
 ---
@@ -256,12 +281,14 @@ A complete Postman Collection v2.1 is located at [`docs/worldcargo360_postman_co
 - [OpenStreetMap](https://www.openstreetmap.org) (OpenStreetMap Foundation, ODbL License)
 - [Chart.js](https://www.chartjs.org) (Chart.js contributors, MIT License)
 - [Open-Meteo](https://open-meteo.com) (Free Open-Source Weather API)
+- [ExchangeRate-API](https://www.exchangerate-api.com) & [Frankfurter ECB](https://www.frankfurter.app) (Real-Time Foreign Exchange Rates)
+- Global News RSS Feeds (BBC News, The Guardian, The New York Times, Al Jazeera, CNN Indonesia, CNBC, gCaptain, The Loadstar)
 - [Tailwind CSS](https://tailwindcss.com) (Tailwind Labs Inc., MIT License)
 
 ---
 
 ## 12. License & Academic Evaluation Notice
 
-This project is prepared and submitted exclusively for academic evaluation purposes (Final Semester Examination / UAS Web Programming 2).
+This project is prepared and submitted exclusively for academic evaluation purposes (Final Semester Examination / UAS Web Programming).
 - Complete academic evaluation terms and third-party upstream licensing disclosures are specified in [`LICENSE`](LICENSE).
 - As an individual student academic submission without formal public copyright registration, this software is not licensed under a standard public open-source distribution model. Future public distribution requires explicit attribution and standard licensing agreements.
