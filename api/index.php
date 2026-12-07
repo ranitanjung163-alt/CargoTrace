@@ -25,5 +25,11 @@ if (!file_exists('/tmp/database.sqlite')) {
     }
 }
 
+// Normalize front-controller server variables so Laravel does not treat "/api"
+// (from /api/index.php) as the application base URL and strip "/api/*" routes.
+$_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/../public/index.php';
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 // Forward request to Laravel public/index.php
 require __DIR__ . '/../public/index.php';
