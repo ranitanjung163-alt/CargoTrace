@@ -37,7 +37,7 @@
     </div>
 
     <!-- Country Timezone Converter Tool -->
-    <div class="bg-white rounded-2xl border border-brand-border shadow-soft-sm overflow-hidden">
+    <div id="timezoneConverterCard" class="bg-white rounded-2xl border border-brand-border shadow-soft-sm overflow-hidden transition-all duration-300">
         <div class="p-6 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h3 class="text-base font-extrabold text-brand-navy">Global Timezone Converter</h3>
@@ -246,6 +246,16 @@
         var convToTz = document.getElementById('convToTz');
         var swapTzBtn = document.getElementById('swapTzBtn');
         var setNowBtn = document.getElementById('setNowBtn');
+        var converterCard = document.getElementById('timezoneConverterCard');
+
+        function scrollToConverter() {
+            if (!converterCard) return;
+            converterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            converterCard.classList.add('ring-2', 'ring-brand-primary');
+            setTimeout(function() {
+                converterCard.classList.remove('ring-2', 'ring-brand-primary');
+            }, 1400);
+        }
 
         var timeFormatters = {};
         var dateFormatters = {};
@@ -482,7 +492,7 @@
             if (tz) {
                 convToTz.value = tz;
                 runConversion();
-                window.scrollTo({ top: 140, behavior: 'smooth' });
+                scrollToConverter();
             }
         });
 
@@ -493,7 +503,7 @@
             if (tz) {
                 convToTz.value = tz;
                 runConversion();
-                window.scrollTo({ top: 140, behavior: 'smooth' });
+                scrollToConverter();
             }
         });
 
