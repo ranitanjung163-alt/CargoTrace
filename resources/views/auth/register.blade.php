@@ -69,13 +69,15 @@
         .goog-text-highlight { background: none !important; box-shadow: none !important; }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 selection:bg-brand-primary selection:text-white relative overflow-hidden">
+<body class="min-h-screen flex justify-center px-4 py-6 selection:bg-brand-primary selection:text-white relative overflow-x-hidden overflow-y-auto">
 
     <!-- Ambient glowing light orbs -->
-    <div class="absolute -top-32 -left-32 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute -top-32 -left-32 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl"></div>
+    </div>
 
-    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-10 shadow-soft-lg relative z-10">
+    <div class="w-full max-w-md my-auto bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-10 shadow-soft-lg relative z-10">
         <!-- Top Brand Gradient Bar -->
         <div class="absolute top-0 inset-x-0 h-1.5 rounded-t-3xl bg-gradient-to-r from-blue-600 via-brand-primary to-sky-400"></div>
 
