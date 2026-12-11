@@ -13,6 +13,32 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
+// Public API Health & Overview Endpoint
+Route::get('/', function () {
+    return response()->json([
+        'success' => true,
+        'platform' => 'WorldCargo 360 (CargoTrace) RESTful API',
+        'tagline' => 'Track Beyond Borders.',
+        'status' => 'online',
+        'authentication' => 'Laravel Sanctum Bearer Token',
+        'public_endpoints' => [
+            'POST /api/register',
+            'POST /api/login',
+        ],
+        'protected_endpoints' => [
+            'POST /api/logout',
+            'GET /api/user',
+            'GET|POST /api/shipments',
+            'GET|PUT|PATCH|DELETE /api/shipments/{id}',
+            'GET|POST /api/shipments/{id}/tracking',
+            'GET|POST /api/shipments/{id}/exceptions',
+            'PATCH /api/exceptions/{id}',
+            'GET|POST /api/carriers',
+            'GET|POST /api/locations',
+        ],
+    ], 200);
+});
+
 // Public Authentication Endpoints
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
