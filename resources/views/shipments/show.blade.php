@@ -69,6 +69,33 @@
             $currentStatus = $shipment->current_status;
             $currentIndex = array_search($currentStatus, $stageKeys);
             if ($currentIndex === false) { $currentIndex = 0; }
+
+            $stageDates = [];
+            foreach ($stageKeys as $sKey) {
+                $matchedEvent = $shipment->trackingEvents->first(function ($evt) use ($sKey) {
+                    return strtoupper((string) $evt->event_type) === $sKey
+                        || strtoupper((string) $evt->status_after_event) === $sKey;
+                });
+
+                if ($matchedEvent && $matchedEvent->event_time) {
+                    $stageDates[$sKey] = \Carbon\Carbon::parse($matchedEvent->event_time);
+                }
+            }
+
+            if (! isset($stageDates['CREATED']) && $shipment->created_at) {
+                $stageDates['CREATED'] = \Carbon\Carbon::parse($shipment->created_at);
+            }
+            if (! isset($stageDates['PICKED_UP']) && $shipment->actual_departure) {
+                $stageDates['PICKED_UP'] = \Carbon\Carbon::parse($shipment->actual_departure);
+            }
+            if (! isset($stageDates['DELIVERED']) && $shipment->actual_delivered_at) {
+                $stageDates['DELIVERED'] = \Carbon\Carbon::parse($shipment->actual_delivered_at);
+            }
+
+            // Pastikan tanggal pada bagian CREATED tidak pernah melewati tanggal BOOKED
+            if (isset($stageDates['CREATED'], $stageDates['BOOKED']) && $stageDates['CREATED']->gt($stageDates['BOOKED'])) {
+                $stageDates['CREATED'] = $stageDates['BOOKED']->copy();
+            }
         @endphp
 
         <div class="py-2">
@@ -103,6 +130,13 @@
                         <span class="text-[10px] text-brand-secondary hidden sm:block">
                             {{ $stInfo['desc'] }}
                         </span>
+                        @if($idx <= $currentIndex && isset($stageDates[$stKey]))
+                            <span class="mt-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold {{ $isCurrent ? 'bg-blue-50 text-brand-primary' : 'bg-slate-100 text-slate-600' }}">
+                                {{ $stageDates[$stKey]->format('d M Y, H:i') }}
+                            </span>
+                        @else
+                            <span class="mt-1 text-[10px] font-mono text-slate-300">-</span>
+                        @endif
                     </div>
                 @endforeach
             </div>
